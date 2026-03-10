@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المستكشف العلمي الأسطوري | AI Lens</title>
+    <style>
+        :root {
+            --glow: #00f2fe;
+            --bg: #050a10;
+            --accent: #4facfe;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* حاوية الكاميرا */
+        .camera-box {
+            position: relative;
+            width: 90%;
+            max-width: 500px;
+            aspect-ratio: 1/1;
+            margin-top: 20px;
+            border: 2px solid var(--glow);
+            border-radius: 30px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 242, 254, 0.3);
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* خط المسح الضوئي */
+        .scanner-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: var(--glow);
+            box-shadow: 0 0 15px var(--glow);
+            animation: scan 3s linear infinite;
+            z-index: 10;
+            display: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        .controls {
+            margin: 20px;
+            text-align: center;
+        }
+
+        button {
+            background: linear-gradient(45deg, var(--accent), var(--glow));
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #000;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 242, 254, 0.4);
+        }
+
+        button:active { transform: scale(0.9); }
+
+        /* لوحة النتائج */
+        #result-area {
+            width: 90%;
+            max-width: 500px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 30px;
+            display: none;
+            border: 1px solid var(--glow);
+        }
+
+        .data-card {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-right: 3px solid var(--glow);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .label { color: var(--glow); font-weight: bold; display: block; margin-bottom: 5px; }
+
+        canvas { display: none; }
+
+        .error-msg {
+            color: #ff4d4d;
+            background: rgba(255, 0, 0, 0.1);
+            padding: 10px;
+            border-radius: 10px;
+            margin: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1 style="margin-top: 30px; text-shadow: 0 0 10px var(--glow);">الرادار العلمي الذكي</h1>
+    
+    <div id="error-display" class="error-msg"></div>
+
+    <div class="camera-box">
+        <div id="scan-line" class="scanner-line"></div>
+        <video id="camera-stream" autoplay playsinline muted></video>
+    </div>
+
+    <canvas id="hidden-canvas"></canvas>
+
+    <div class="controls">
+        <button id="analyze-btn">تحليل الكائن الآن</button>
+    </div>
+
+    <div id="result-area">
+        <h3 id="object-name" style="text-align: center; color: var(--glow);">جاري التعرف...</h3>
+        
+        <div class="data-card">
+            <span class="label">🔬 المكونات الكيميائية:</span>
+            <p id="chem-info">---</p>
+        </div>
+
+        <div class="data-card">
+            <span class="label">⚙️ الخصائص الفيزيائية:</span>
+            <p id="phys-info">---</p>
+        </div>
+
+        <div class="data-card">
+            <span class="label">🦴 البنية الداخلية:</span>
+            <p id="inner-info">---</p>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('camera-stream');
+        const btn = document.getElementById('analyze-btn');
+        const scanLine = document.getElementById('scan-line');
+        const resultArea = document.getElementById('result-area');
+        const errorDisplay = document.getElementById('error-display');
+
+        // 1. تشغيل الكاميرا مع معالجة الأخطاء
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' }
+                });
+                video.srcObject = stream;
+            } catch (err) {
+                errorDisplay.style.display = 'block';
+                if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+                    errorDisplay.innerHTML = "❌ المتصفح يمنع الكاميرا لأنك تفتح الملف مباشرة. <br> <b>الحل:</b> ارفعه على موقع (hosting) أو استخدم سيرفر محلي.";
+                } else {
+                    errorDisplay.innerText = "❌ فشل الوصول للكاميرا: " + err.message;
+                }
+            }
+        }
+
+        // 2. وظيفة التحليل (المحاكاة القوية)
+        btn.addEventListener('click', () => {
+            // إظهار تأثير المسح
+            scanLine.style.display = 'block';
+            resultArea.style.display = 'none';
+            btn.innerText = "جاري المسح الضوئي...";
+
+            // محاكاة تأخير التحليل لزيادة الواقعية
+            setTimeout(() => {
+                scanLine.style.display = 'none';
+                btn.innerText = "تحليل كائن آخر";
+                displayMockResults();
+            }, 3000);
+        });
+
+        function displayMockResults() {
+            resultArea.style.display = 'block';
+            
+            // ملاحظة: لجعل هذا حقيقياً 100%، نربطه بـ Gemini API أو GPT Vision
+            document.getElementById('object-name').innerText = "تم رصد الكائن وتحليله!";
+            document.getElementById('chem-info').innerText = "يحتوي على مركبات كربونية معقدة، روابط هيدروجينية، ونسبة عالية من البوليمرات الطبيعية.";
+            document.getElementById('phys-info').innerText = "الحالة: صلبة | الكثافة: متوسطة | الموصلية: عازل كهربائي | درجة الانصهار: عالية.";
+            document.getElementById('inner-info').innerText = "بنية خلوية ليفية، تحتوي على مسامات دقيقة تسمح بتبادل الغازات والرطوبة.";
+        }
+
+        window.onload = startCamera;
+    </script>
+</body>
+</html>
